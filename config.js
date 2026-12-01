@@ -2,9 +2,14 @@
 // Nur diese Datei muss vor dem Teststart angepasst werden.
 window.WW_CONFIG = {
   // Version erscheint in jedem Messpunkt. Bei jeder Änderung an Inhalten oder App erhöhen.
-  appVersion: 'mvp-0.1.14',
+  appVersion: 'mvp-0.1.15',
 
-  // Adresse, an die Messpunkte als JSON geschickt werden (POST).
+  // Google-Tabelle für das Feedback: die Web-App-Adresse aus Google Apps Script (endet auf /exec).
+  // Anleitung: einrichtung/google-tabelle.md. Leer lassen: Tester schicken ihr Feedback selbst ab (siehe feedbackEmail).
+  feedbackUrl: 'https://script.google.com/macros/s/AKfycbxB4nerX7Yq19czF4LQYzp1SZ5RDiAtbJPIU52rSjEfWQf97OUeQ462awVs8L7nxbDrnA/exec',
+
+  // Adresse, an die Messpunkte gehen (POST). Hier darf dieselbe Adresse wie bei feedbackUrl stehen,
+  // dann landen die Messpunkte im Blatt „Ereignisse“ derselben Tabelle.
   // Leer lassen: Messpunkte werden nur lokal gespeichert und lassen sich unter #/debug exportieren.
   analyticsUrl: '',
 
@@ -12,15 +17,11 @@ window.WW_CONFIG = {
   // Leer lassen: es wird die aktuelle Adresse verwendet.
   publicUrl: 'https://breathwork12.github.io/wartwas/',
 
-  // Kurze Umfrage: erscheint nach „Bus ist da“, sobald so viele Sessions abgeschlossen sind (einmalig).
-  // Tester können sie außerdem jederzeit unter Profil → „Feedback geben“ ausfüllen.
-  surveyAfterSessions: 1,
-
-  // Ohne analyticsUrl schicken Tester ihre Antworten selbst ab: an diese Adresse per Mail,
+  // Nur ohne feedbackUrl: Tester schicken ihre Antworten an diese Adresse per Mail,
   // oder leer lassen, dann öffnet sich das Teilen-Menü des Handys (z. B. WhatsApp an dich).
   feedbackEmail: '',
 
-  // Minuten für die drei Zeitkacheln (Bus-Countdown). bits = Bits zum Start, weitere holt sich der Nutzer mit „Noch ein Bit“.
+  // Minuten für die drei Zeitkacheln (Bus-Countdown). bits = Bits zum Start, weitere holt sich der Nutzer per Wischen.
   timeSlots: [
     { id: 'kurz', label: '1–3', minutes: 2, bits: 1 },
     { id: 'mittel', label: '4–6', minutes: 5, bits: 1 },

@@ -43,10 +43,11 @@
     if (list.length > 3000) list.splice(0, list.length - 3000);
     save(EVENTS, list);
     if (CFG.analyticsUrl) {
-      const body = JSON.stringify(ev);
+      // text/plain statt application/json: So nimmt auch eine Google-Tabelle (Apps Script) die Messpunkte an.
+      const body = JSON.stringify(Object.assign({ type: 'event' }, ev));
       try {
-        if (navigator.sendBeacon) navigator.sendBeacon(CFG.analyticsUrl, new Blob([body], { type: 'application/json' }));
-        else fetch(CFG.analyticsUrl, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
+        if (navigator.sendBeacon) navigator.sendBeacon(CFG.analyticsUrl, new Blob([body], { type: 'text/plain;charset=utf-8' }));
+        else fetch(CFG.analyticsUrl, { method: 'POST', mode: 'no-cors', body: body, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true });
       } catch (e) { /* offline: bleibt lokal */ }
     }
   }
@@ -477,11 +478,12 @@
           <div class="stats"><div><b>${st.weekMin} Min</b><span>diese Woche</span></div><div><b>${fmtTotal(st.totalMin)}</b><span>insgesamt</span></div><div><b>${st.bitsLearned}</b><span>Bits gelernt</span></div></div>
         </section>
         <section class="learned-grid" aria-label="Das hast du heute gelernt"><div class="lg-head"><b>Das hast du heute gelernt</b><span>${learnedThis.length} ${learnedThis.length === 1 ? 'Bit' : 'Bits'}</span></div><div class="lg-tiles">${learnedThis.map((b) => { const tt = topicOfBit(b); return `<div class="lg-tile"><span class="lg-ic" style="background:${tt.bg};color:${tt.color}">${topicIcon(tt, 22)}</span><b>${esc(b.q)}</b><span>${esc(b.kern)}</span></div>`; }).join('')}</div></section>
+        ${!S.surveyDone || (fb && fb.sent) ? feedbackHtml() : ''}
       </div>
       <nav class="nav" aria-label="Navigation">
         ${navItem({ label: 'Start', icon: ICON.home, href: '/', fill: true })}
         ${navItem({ label: 'Bibliothek', icon: ICON.lib, href: '/bibliothek', fill: true })}
-        ${navCenter({ label: 'Bus ist da :)', icon: ICON.bus, href: surveyDue() ? '/umfrage' : '/bye', aria: 'Bus ist da, Wartwas beenden' })}
+        ${navCenter({ label: 'Bus ist da :)', icon: ICON.bus, href: '/bye', aria: 'Bus ist da, Wartwas beenden' })}
         ${navItem({ label: 'Teilen', icon: ICON.share, action: 'share-done' })}
         ${navItem({ label: 'Profil', icon: ICON.prof, href: '/setup' })}
       </nav>
@@ -500,52 +502,76 @@
     </div>`;
   };
 
-  // ----- Umfrage (Feedback der Tester)
+  // ----- Feedback der Tester
+  // Steht als Abschnitt ganz unten auf dem Geschafft-Bildschirm, bis es einmal abgeschickt wurde.
+  // Über Profil → „Feedback geben“ (#/umfrage) lässt es sich jederzeit erneut ausfüllen.
+  // Mit feedbackUrl (Google-Tabelle) kommen die Antworten automatisch an, sonst schickt der Tester sie selbst.
   const SURVEY_LIKED = [['themen', 'Die Themen'], ['hoeren', 'Vorlesen'], ['lesen', 'Lesen'], ['whatti', 'Whatti'], ['quiz', 'Quiz'], ['bus', 'Bus-Countdown']];
-  function surveyDue() {
-    const done = S.sessions.filter((x) => x.completed).length;
-    return !S.surveyDone && !S.surveySkipped && done >= (CFG.surveyAfterSessions || 1);
-  }
-  screens.umfrage = function () {
-    const d = screens.umfrage.d || (screens.umfrage.d = { rating: null, again: null, liked: [], text: '', sent: false });
-    const after = R ? '/bye' : '/';
+  const PENDING = 'ww_feedback_pending_v1';
+  let fb = null; // Entwurf { rating, again, liked, text, sent }
+  const fbDraft = () => fb || (fb = { rating: null, again: null, liked: [], text: '', sent: false });
+  function feedbackHtml() {
+    const d = fbDraft();
     if (d.sent) {
-      const manual = !CFG.analyticsUrl;
-      return `<div class="screen" style="justify-content:center;align-items:center;gap:18px;padding:24px;text-align:center">
-        ${whatti(110, 'froh')}
-        <h1 class="h1">Danke!</h1>
-        <p class="lead" style="max-width:300px">${manual ? 'Schick deine Antworten jetzt mit einem Tipp an das Wartwas-Team.' : 'Deine Antworten sind beim Wartwas-Team angekommen.'}</p>
-        ${manual ? '<button type="button" class="btn btn-dark" data-action="survey-send" style="min-width:260px">Antworten senden</button>' : ''}
-        <a class="btn btn-soft" href="#${after}" data-action="survey-close" style="min-width:260px">Weiter</a>
-      </div>`;
+      const manual = !CFG.feedbackUrl;
+      return `<section class="feedback fb-done" data-feedback aria-label="Feedback">
+        <div class="whatti-row">${whatti(56, 'froh')}<div style="display:flex;flex-direction:column;gap:4px"><b class="sv-title">Danke für dein Feedback!</b><span class="note">${manual ? 'Schick deine Antworten jetzt mit einem Tipp an das Wartwas-Team.' : 'Deine Antworten sind beim Wartwas-Team angekommen.'}</span></div></div>
+        ${manual ? '<button type="button" class="btn btn-dark" data-action="survey-send">Antworten senden</button>' : ''}
+      </section>`;
     }
     const scale = [1, 2, 3, 4, 5].map((n) => `<button type="button" class="scale-btn${d.rating === n ? ' on' : ''}" data-action="sv-rate" data-id="${n}" aria-pressed="${d.rating === n}" aria-label="${n} von 5">${n}</button>`).join('');
     const again = [['ja', 'Ja'], ['vielleicht', 'Vielleicht'], ['nein', 'Nein']].map(([id, l]) => `<button type="button" class="pill${d.again === id ? ' on' : ''}" data-action="sv-again" data-id="${id}" aria-pressed="${d.again === id}">${l}</button>`).join('');
     const liked = SURVEY_LIKED.map(([id, l]) => { const on = d.liked.includes(id); return `<button type="button" class="pill${on ? ' on' : ''}" data-action="sv-like" data-id="${id}" aria-pressed="${on}">${l}</button>`; }).join('');
     const ready = d.rating && d.again;
+    return `<section class="feedback" data-feedback aria-labelledby="fb-title">
+        <div class="whatti-row">${whatti(56, 'froh')}<div style="display:flex;flex-direction:column;gap:4px"><h2 class="fb-title" id="fb-title">Dein Feedback</h2><span class="note">Du testest Wartwas. Sag uns in einer Minute, wie es war.</span></div></div>
+        <div class="sv-q"><div class="sv-title">Wie gefällt dir Wartwas?</div><div class="scale" role="group" aria-label="Bewertung von 1 bis 5">${scale}</div><div class="scale-legend"><span>gar nicht</span><span>sehr</span></div></div>
+        <div class="sv-q"><div class="sv-title">Würdest du Wartwas beim nächsten Warten wieder öffnen?</div><div class="pills">${again}</div></div>
+        <div class="sv-q"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span class="sv-title">Was hat dir gefallen?</span><span class="note">mehrere möglich</span></div><div class="pills">${liked}</div></div>
+        <div class="sv-q"><label class="sv-title" for="sv-text">Was hat gestört oder gefehlt?</label><textarea id="sv-text" class="sv-text" data-input="sv-text" rows="3" maxlength="600" placeholder="Optional. Bitte keine Namen oder Kontaktdaten.">${esc(d.text)}</textarea></div>
+        <button type="button" class="btn btn-dark" data-action="survey-submit" ${ready ? '' : 'disabled'}>${ready ? 'Feedback abschicken' : 'Bitte die ersten zwei Fragen beantworten'}</button>
+      </section>`;
+  }
+  // Nur den Feedback-Abschnitt neu zeichnen, damit die Seite nicht nach oben springt.
+  function refreshFeedback() {
+    const el = $app.querySelector('[data-feedback]');
+    if (!el) { render(); return; }
+    el.outerHTML = feedbackHtml();
+  }
+  screens.umfrage = function () {
     return `<div class="screen">
-      <div class="header"><div class="logo">Wart<span>was</span></div><a class="icon-btn" href="#${after}" data-action="survey-skip" aria-label="Umfrage überspringen">${ICON.close}</a></div>
-      <div class="scroll" style="padding-top:12px;gap:24px">
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <h1 class="h1">Kurze Frage an dich</h1>
-          <div class="whatti-row">${whatti(60, 'froh')}<p class="bubble">Du testest Wartwas. Sag uns in einer Minute, wie es war.</p></div>
-        </div>
-        <section class="sv-q"><div class="sv-title">Wie gefällt dir Wartwas?</div><div class="scale" role="group" aria-label="Bewertung von 1 bis 5">${scale}</div><div class="scale-legend"><span>gar nicht</span><span>sehr</span></div></section>
-        <section class="sv-q"><div class="sv-title">Würdest du Wartwas beim nächsten Warten wieder öffnen?</div><div class="pills">${again}</div></section>
-        <section class="sv-q"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span class="sv-title">Was hat dir gefallen?</span><span class="note">mehrere möglich</span></div><div class="pills">${liked}</div></section>
-        <section class="sv-q"><label class="sv-title" for="sv-text">Was hat gestört oder gefehlt?</label><textarea id="sv-text" class="sv-text" data-input="sv-text" rows="3" maxlength="600" placeholder="Optional. Bitte keine Namen oder Kontaktdaten.">${esc(d.text)}</textarea></section>
-        <div class="grow"></div>
-        <button type="button" class="btn btn-dark" data-action="survey-submit" ${ready ? '' : 'disabled'}>${ready ? 'Abschicken' : 'Bitte die ersten zwei Fragen beantworten'}</button>
-        <a class="link-btn" href="#${after}" data-action="survey-skip" style="text-align:center;display:block;line-height:44px">Überspringen</a>
-      </div>
+      <div class="header"><div class="logo">Wart<span>was</span></div><a class="icon-btn" href="#/setup" aria-label="Zurück zum Profil">${ICON.close}</a></div>
+      <div class="scroll" style="padding-top:12px;gap:16px">${feedbackHtml()}</div>
     </div>`;
   };
   function surveyText(d) {
     const liked = SURVEY_LIKED.filter(([id]) => d.liked.includes(id)).map(([, l]) => l).join(', ') || '–';
     return ['Wartwas Feedback', 'Tester: ' + S.testerId.slice(0, 8), 'Version: ' + CFG.appVersion, 'Gefällt mir: ' + d.rating + ' von 5', 'Wieder öffnen: ' + d.again, 'Gefallen: ' + liked, 'Gestört oder gefehlt: ' + (d.text.trim() || '–')].join('\n');
   }
+  // Schickt eine Zeile an die Google-Tabelle. text/plain + no-cors, weil Google Apps Script keine CORS-Vorabfrage beantwortet.
+  // Klappt es nicht (offline), bleibt die Zeile liegen und geht beim nächsten Start raus.
+  function postRow(row) {
+    if (!CFG.feedbackUrl) return Promise.resolve(false);
+    return fetch(CFG.feedbackUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(row), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true })
+      .then(() => true)
+      .catch(() => { const list = load(PENDING, []); list.push(row); save(PENDING, list.slice(-20)); return false; });
+  }
+  function flushPendingFeedback() {
+    const list = load(PENDING, []);
+    if (!list.length || !CFG.feedbackUrl || !navigator.onLine) return;
+    localStorage.removeItem(PENDING);
+    list.forEach(postRow);
+  }
+  function submitFeedback() {
+    const d = fbDraft(); if (!d.rating || !d.again) return;
+    const liked = SURVEY_LIKED.filter(([id]) => d.liked.includes(id)).map(([, l]) => l);
+    const sessions = S.sessions.filter((x) => x.completed).length;
+    track('survey', { rating: d.rating, again: d.again, liked: d.liked.slice(), text: d.text.trim().slice(0, 600), sessions: sessions });
+    postRow({ type: 'feedback', t: new Date().toISOString(), tester: S.testerId.slice(0, 8), v: CFG.appVersion, rating: d.rating, again: d.again, liked: liked.join(', '), text: d.text.trim().slice(0, 600), sessions: sessions });
+    S.surveyDone = true; persist(); d.sent = true; refreshFeedback();
+  }
   async function sendSurvey() {
-    const d = screens.umfrage.d; if (!d) return;
+    const d = fbDraft();
     const text = surveyText(d);
     if (CFG.feedbackEmail) { location.href = 'mailto:' + CFG.feedbackEmail + '?subject=' + encodeURIComponent('Wartwas Feedback') + '&body=' + encodeURIComponent(text); return; }
     if (navigator.share) { try { await navigator.share({ title: 'Wartwas Feedback', text: text }); } catch (e) { /* abgebrochen */ } return; }
@@ -608,7 +634,7 @@
     const name = parts[0] || 'start';
     if (lastRoute === 'session' && name !== 'session') Player.stop();
     if (lastRoute === 'setup' && name !== 'setup') screens.setup.draft = null;
-    if (lastRoute === 'umfrage' && name !== 'umfrage') screens.umfrage.d = null;
+    if (['umfrage', 'done'].includes(lastRoute) && name !== lastRoute) fb = null;
     if (!S.onboarded && !['karte', 'setup', 'debug', 'willkommen'].includes(name)) { location.replace('#/setup'); return; }
     // Wer eine laufende Session über die Leiste verlässt, bricht sie ab.
     if (R && !R.finished && ['start', 'bibliothek', 'setup'].includes(name) && ['session', 'quiz'].includes(lastRoute)) abortSession('navigation');
@@ -624,7 +650,7 @@
 
   // ---------------------------------------------------------------- Aktionen
   $app.addEventListener('input', (e) => {
-    if (e.target.matches('[data-input="sv-text"]') && screens.umfrage.d) screens.umfrage.d.text = e.target.value;
+    if (e.target.matches('[data-input="sv-text"]')) fbDraft().text = e.target.value;
   });
   $app.addEventListener('change', (e) => {
     if (e.target.matches('[data-action="consent"]')) { screens.setup.draft.consent = e.target.checked; render(); }
@@ -650,17 +676,11 @@
         if (!confirm('Alle Wartwas-Daten auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.')) break;
         localStorage.removeItem(KEY); localStorage.removeItem(EVENTS); localStorage.removeItem(ACTIVE); location.hash = '#/setup'; location.reload(); break;
       }
-      case 'sv-rate': screens.umfrage.d.rating = Number(id); render(); break;
-      case 'sv-again': screens.umfrage.d.again = id; render(); break;
-      case 'sv-like': { const l = screens.umfrage.d.liked; const i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); render(); break; }
-      case 'survey-submit': {
-        const d = screens.umfrage.d; if (!d || !d.rating || !d.again) break;
-        track('survey', { rating: d.rating, again: d.again, liked: d.liked.slice(), text: d.text.trim().slice(0, 600), sessions: S.sessions.filter((x) => x.completed).length });
-        S.surveyDone = true; persist(); d.sent = true; render(); break;
-      }
+      case 'sv-rate': fbDraft().rating = Number(id); refreshFeedback(); break;
+      case 'sv-again': fbDraft().again = id; refreshFeedback(); break;
+      case 'sv-like': { const l = fbDraft().liked; const i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); refreshFeedback(); break; }
+      case 'survey-submit': submitFeedback(); break;
       case 'survey-send': sendSurvey(); break;
-      case 'survey-skip': if (!S.surveyDone) { S.surveySkipped = true; persist(); track('survey_skip', {}); } break;
-      case 'survey-close': break;
       case 'welcome-go': go(S.onboarded ? '/' : '/setup'); break;
       case 'slot': pendingSlot = id; render(); break;
       case 'los': {
@@ -895,6 +915,8 @@
   const active = load(ACTIVE, null);
   if (active && S.consent) { track('session_abort', { reason: 'app_closed', seconds: Math.round((Date.now() - active.startedAt) / 1000) }); localStorage.removeItem(ACTIVE); }
   if (S.onboarded) track('app_open', { first: false });
+  flushPendingFeedback();
+  window.addEventListener('online', flushPendingFeedback);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.onboarded && !location.hash.startsWith('#/karte')) track('app_open', { first: false, resume: true }); });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   render();
