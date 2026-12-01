@@ -2,7 +2,7 @@
 // Nur diese Datei muss vor dem Teststart angepasst werden.
 window.WW_CONFIG = {
   // Version erscheint in jedem Messpunkt. Bei jeder Änderung an Inhalten oder App erhöhen.
-  appVersion: 'mvp-0.1.15',
+  appVersion: 'mvp-0.1.16',
 
   // Google-Tabelle für das Feedback: die Web-App-Adresse aus Google Apps Script (endet auf /exec).
   // Anleitung: einrichtung/google-tabelle.md. Leer lassen: Tester schicken ihr Feedback selbst ab (siehe feedbackEmail).
@@ -11,7 +11,7 @@ window.WW_CONFIG = {
   // Adresse, an die Messpunkte gehen (POST). Hier darf dieselbe Adresse wie bei feedbackUrl stehen,
   // dann landen die Messpunkte im Blatt „Ereignisse“ derselben Tabelle.
   // Leer lassen: Messpunkte werden nur lokal gespeichert und lassen sich unter #/debug exportieren.
-  analyticsUrl: '',
+  analyticsUrl: 'https://script.google.com/macros/s/AKfycbxB4nerX7Yq19czF4LQYzp1SZ5RDiAtbJPIU52rSjEfWQf97OUeQ462awVs8L7nxbDrnA/exec',
 
   // Öffentliche Adresse der App, wird für geteilte Quiz-Karten benutzt.
   // Leer lassen: es wird die aktuelle Adresse verwendet.
