@@ -329,14 +329,14 @@
   screens.willkommen = function () {
     const steps = [
       ['1.', 'Zeit wählen', '<path d="M12 7v5l3 2M20 12a8 8 0 1 1-16 0a8 8 0 0 1 16 0"/>'],
-      ['2.', 'Entdecken', '<path d="M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z"/>'],
+      ['2.', 'Neues entdecken', '<path d="M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z"/>'],
       ['3.', 'Bus kommt, fertig', '<path d="M5 5.5h14v10H5zM5 11h14M8 18.5v1M16 18.5v1M8.5 15.5h.01M15.5 15.5h.01"/>']
     ].map(([n, l, d]) => `<div class="w-step" role="listitem"><span class="w-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></span><span><span class="w-num">${n}</span> ${l}</span></div>`).join('');
     const chips = C.topics.map((t) => `<span class="w-chip" style="background:${t.bg};color:${t.color}">${topicIcon(t, 16, 1.8)}${esc(t.label)}</span>`).join('');
     return `<div class="screen" style="background:#fff">
       <div class="header"><div class="logo">Wart<span>was</span></div></div>
       <div class="scroll" style="padding-top:12px;gap:22px">
-        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:12px">${whatti(56, 'froh')}<h1 class="h1" style="font-size:32px;line-height:1.12">Warten? Entdeck<br>was Neues.</h1><p class="lead" style="font-size:17px;line-height:1.5;color:#2c3b37">Ein paar Minuten an der Haltestelle reichen für einen Aha-Moment. Statt Scrollen.</p></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:12px">${whatti(56, 'froh')}<h1 class="h1" style="font-size:32px;line-height:1.12">Warten? Entdeck<br>was Neues!</h1><p class="lead" style="font-size:17px;line-height:1.5;color:#2c3b37">Wachsen statt Scrollen.</p></div>
         <div class="w-steps" role="list" aria-label="So funktioniert’s">${steps}</div>
         <div class="w-topics"><span class="w-topics-title">Deine Themen suchst du dir aus!</span><div class="w-chips">${chips}</div><span class="note">Whatti mischt daraus jedes Mal etwas Neues.</span></div>
         <div class="grow"></div>
@@ -578,7 +578,7 @@
     return `<div class="screen" style="background:#fff">
       <div class="header" style="padding:0 20px"><div class="logo" style="padding:0">Wart<span>was</span></div></div>
       <div class="scroll" style="padding-top:16px;gap:20px">
-        <div style="display:flex;flex-direction:column;gap:12px">${whatti(56, 'froh')}<h1 class="h1">Warten? Entdeck<br>was Neues.</h1><p class="lead" style="font-size:17px;color:#2c3b37">Ein paar Minuten an der Haltestelle reichen für einen Aha-Moment. Statt Scrollen.</p></div>
+        <div style="display:flex;flex-direction:column;gap:12px">${whatti(56, 'froh')}<h1 class="h1">Warten? Entdeck<br>was Neues!</h1><p class="lead" style="font-size:17px;color:#2c3b37">Wachsen statt Scrollen.</p></div>
         <div class="card" style="display:flex;flex-direction:column;gap:8px"><span class="overline">Diese Frage hat dir jemand geschickt</span><b style="font-size:18px;line-height:1.35">${esc(bit.q)}</b>
           ${show ? `<p style="padding:10px 12px;border-radius:12px;background:var(--petrol-soft);font-size:15px;line-height:1.5">${esc(bit.kern)}</p>` : '<button type="button" class="link-btn" data-action="card-show" data-id="' + id + '" style="align-self:flex-start">Antwort zeigen</button>'}
         </div>
