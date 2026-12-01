@@ -384,7 +384,7 @@
         ${body}
         ${last ? `<button type="button" class="btn btn-soft" data-action="more" style="min-height:48px;font-size:15px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7h3l11 10h3M3.5 17h3l3.5-3.2M14 10.2L17.5 7h3M18.5 4.8L20.5 7l-2 2.2M18.5 14.8l2 2.2-2 2.2" stroke="#0b6b5c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Noch ein Bit</button><p class="swipe-hint" aria-hidden="true">oder nach links wischen ←</p>` : ''}
       </div>
-      <div class="player-dock">${playerHtml}</div>
+      ${listen ? `<div class="player-dock">${playerHtml}</div>` : ''}
       <nav class="nav" aria-label="Navigation und Steuerung">
         ${navItem({ label: 'Bibliothek', icon: ICON.lib, href: '/bibliothek', fill: true })}
         ${navItem({ label: listen ? 'Lesen' : 'Hören', raw: path22(listen ? ICON.lesen : ICON.hoeren), action: 'toggle-mode', toggle: true, aria: listen ? 'Zum Lesen wechseln' : 'Zum Hören wechseln' })}
@@ -661,7 +661,7 @@
       case 'fwd': Player.skip(1); break;
       case 'rate': Player.cycleRate(); break;
       case 'to-read': Player.stop(); R.mode = 'lesen'; track('mode_switch', { to: 'lesen', via: 'player' }); render(); break;
-      case 'toggle-mode': R.mode = R.mode === 'hoeren' ? 'lesen' : 'hoeren'; track('mode_switch', { to: R.mode, via: 'nav' }); render(); break;
+      case 'toggle-mode': if (R.mode === 'hoeren') Player.stop(); R.mode = R.mode === 'hoeren' ? 'lesen' : 'hoeren'; track('mode_switch', { to: R.mode, via: 'nav' }); render(); break;
       case 'next': markBitDone(R.bits[R.idx]); R.idx += 1; Player.load(bitById[R.bits[R.idx]]); render(); break;
       case 'finish': finishSession(); go('/done'); break;
       case 'more': moreBit('button'); break;
@@ -726,33 +726,51 @@
     el.classList.remove('swipe-in'); void el.offsetWidth; el.classList.add('swipe-in');
   }
 
-  // Wischen nach links = noch ein Bit (Session und Geschafft)
+  // Wischen nach links = noch ein Bit (Session und Geschafft).
+  // Auf dem Handy über Touch-Ereignisse: Die laufen bis zum Loslassen weiter, auch wenn der Browser
+  // zwischendurch scrollt. Pointer-Ereignisse brechen auf dem Handy dann ab (pointercancel).
+  // Mit der Maus (Desktop) weiter über Pointer-Ereignisse.
   let swipe = null;
-  $app.addEventListener('pointerdown', (e) => {
-    const route = (location.hash.replace(/^#\//, '').split('/')[0]) || 'start';
-    if (!['session', 'done'].includes(route)) return;
-    if (e.target.closest('button, a, input, .scrub')) return;
-    const area = e.target.closest('.scroll');
+  const swipeRoute = () => (location.hash.replace(/^#\//, '').split('/')[0]) || 'start';
+  function swipeStart(x, y, target, touch) {
+    swipe = null;
+    if (!['session', 'done'].includes(swipeRoute())) return;
+    if (target.closest(touch ? 'input, textarea, .scrub' : 'button, a, input, textarea, .scrub')) return;
+    const area = target.closest('.scroll');
     if (!area) return;
-    swipe = { x: e.clientX, y: e.clientY, t: Date.now(), route: route, area: area };
-  });
-  $app.addEventListener('pointermove', (e) => {
+    swipe = { x: x, y: y, t: Date.now(), route: swipeRoute(), area: area, touch: touch };
+    area.style.transition = 'none';
+  }
+  function swipeReset() {
     if (!swipe) return;
-    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-    if (Math.abs(dy) > 60) { swipe.area.style.transform = ''; swipe = null; return; }
-    if (dx < 0) swipe.area.style.transform = 'translateX(' + Math.max(dx * 0.4, -60) + 'px)';
-  });
-  const endSwipe = (e) => {
+    swipe.area.style.transition = ''; swipe.area.style.transform = '';
+    swipe = null;
+  }
+  function swipeMove(x, y) {
     if (!swipe) return;
-    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, dt = Date.now() - swipe.t;
-    const s = swipe; swipe = null;
-    s.area.style.transform = '';
-    if (dx < -70 && Math.abs(dy) < 60 && dt < 900) {
-      if (s.route === 'session') moreBit('swipe'); else moreAfterDone('swipe');
+    const dx = x - swipe.x, dy = y - swipe.y;
+    if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) { swipeReset(); return; } // senkrecht: normal scrollen
+    swipe.area.style.transform = dx < 0 ? 'translateX(' + Math.max(dx * 0.4, -60) + 'px)' : '';
+  }
+  function swipeEnd(x, y) {
+    if (!swipe) return;
+    const dx = x - swipe.x, dy = y - swipe.y, dt = Date.now() - swipe.t, route = swipe.route;
+    swipeReset();
+    if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 1200) {
+      if (route === 'session') moreBit('swipe'); else moreAfterDone('swipe');
     }
-  };
-  $app.addEventListener('pointerup', endSwipe);
-  $app.addEventListener('pointercancel', () => { if (swipe) { swipe.area.style.transform = ''; swipe = null; } });
+  }
+  $app.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { swipeReset(); return; }
+    swipeStart(e.touches[0].clientX, e.touches[0].clientY, e.target, true);
+  }, { passive: true });
+  $app.addEventListener('touchmove', (e) => { if (swipe && swipe.touch) swipeMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  $app.addEventListener('touchend', (e) => { if (swipe && swipe.touch) swipeEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY); });
+  $app.addEventListener('touchcancel', () => { if (swipe && swipe.touch) swipeReset(); });
+  $app.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') swipeStart(e.clientX, e.clientY, e.target, false); });
+  $app.addEventListener('pointermove', (e) => { if (swipe && !swipe.touch) swipeMove(e.clientX, e.clientY); });
+  $app.addEventListener('pointerup', (e) => { if (swipe && !swipe.touch) swipeEnd(e.clientX, e.clientY); });
+  $app.addEventListener('pointercancel', () => { if (swipe && !swipe.touch) swipeReset(); });
 
   function diaryMaybe() {
     if (R.diaryWhere && R.diaryInstead) { track('diary', { where: R.diaryWhere, instead: R.diaryInstead }); R.diaryDone = true; S.diary += 1; persist(); }
