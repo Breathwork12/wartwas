@@ -50,7 +50,6 @@ p { margin: 0; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 16px; }
 .scroll > * { flex-shrink: 0; }
 .scroll { touch-action: pan-y; }
-.swipe-hint { margin: -6px 0 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 
 /* ---------- Bit-Karte zum Wischen (wie bei Tinder) ---------- */
 .swipe-stack { position: relative; isolation: isolate; margin-bottom: 12px; }

@@ -366,6 +366,11 @@
   const SWIPE_ARROW_R = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const SWIPE_HAND = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 11V10a2 2 0 0 0-4 0M14 10V9a2 2 0 0 0-4 0v1M10 9.5V4a2 2 0 0 0-4 0v10M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   let peekBit = null;
+  // Anleitungsleiste unter der Karte. Nur solange jemand noch nie erfolgreich gewischt hat.
+  function swipeGuide(nextLabel, canNext, canBack) {
+    if (S.swipeKnown) return '';
+    return `<div class="swipe-guide learn" aria-hidden="true"><span class="sg${canNext ? '' : ' off'}">${SWIPE_ARROW_L}${nextLabel}</span><span class="sg-hand">${SWIPE_HAND}</span><span class="sg${canBack ? '' : ' off'}">Zurück${SWIPE_ARROW_R}</span></div>`;
+  }
   screens.session = function () {
     if (!R || R.finished) return redirect('/');
     const bit = bitById[R.bits[R.idx]];
@@ -383,7 +388,7 @@
           <div class="sc-head"><span class="overline">${esc(s.title)} · Teil ${bit.part}${R.bits.length > 1 ? ` · Bit ${R.idx + 1}` : ''}</span><h1 class="h1">${esc(bit.q)}</h1></div>
           ${body}
         </article></div>
-        <div class="swipe-guide${S.swipeKnown ? '' : ' learn'}" aria-hidden="true"><span class="sg">${SWIPE_ARROW_L}Neues Bit</span><span class="sg-hand">${SWIPE_HAND}</span><span class="sg${canBack ? '' : ' off'}">Zurück${SWIPE_ARROW_R}</span></div>`;
+        ${swipeGuide('Neues Bit', true, canBack)}`;
     // Kompakter Player in einer Zeile, damit der Inhalt auf dem Handy genug Platz hat.
     const playerHtml = `<div class="player"><button type="button" class="play" data-action="play" data-play aria-label="Abspielen"></button>
          <div class="p-track"><div class="scrub" aria-hidden="true"><div data-scrub style="width:0%"></div></div><div class="times"><span data-pos></span><span data-voice></span></div></div>
@@ -423,13 +428,18 @@
     }).join('');
     const verdict = answered ? `<div class="verdict" role="status"><b>${q.chosen === bit.quiz.correct ? 'Richtig!' : 'Knapp daneben.'}${last ? ` <span style="font-weight:500;color:var(--muted)">· ${q.score} von ${q.bits.length} richtig</span>` : ''}</b><span style="font-size:15px;color:var(--muted);line-height:1.5">${esc(bit.quiz.why)}</span></div>` : '';
     const center = !answered ? navCenter({ label: 'Weiter', icon: ICON.arrow, disabled: true, aria: 'Erst eine Antwort antippen' }) : (last ? navCenter({ label: 'Fertig', icon: ICON.tick, action: 'quiz-finish', aria: 'Quiz abschließen' }) : navCenter({ label: 'Weiter', icon: ICON.arrow, action: 'quiz-next', aria: 'Nächste Frage' }));
+    const nextLabel = last ? 'Fertig' : 'Weiter';
     return `<div class="screen">
       <div class="header"><button type="button" class="icon-btn" data-action="quiz-finish" aria-label="Quiz beenden">${ICON.close}</button><span class="chip" style="background:${t.bg};color:${t.color}">${topicIcon(t, 18, 1.8)}Quiz</span><span class="counter" aria-label="Frage ${q.idx + 1} von ${q.bits.length}">${q.idx + 1} / ${q.bits.length}</span></div>
-      <div class="scroll" style="padding-top:8px;gap:14px">
+      <div class="scroll" style="padding-top:8px;gap:12px">
         ${R.busEnd ? busHtml() : ''}
-        <h1 class="h1" style="padding-top:4px">${esc(bit.quiz.q)}</h1>
-        <div class="options">${opts}</div>
-        ${verdict}
+        <div class="swipe-stack"><article class="swipe-card" data-swipe-card>
+          <span class="stamp stamp-next" aria-hidden="true">${nextLabel}</span><span class="stamp stamp-back" aria-hidden="true">Zurück</span>
+          <h1 class="h1">${esc(bit.quiz.q)}</h1>
+          <div class="options">${opts}</div>
+          ${verdict}
+        </article></div>
+        ${q.bits.length > 1 ? swipeGuide(nextLabel, answered, q.idx > 0) : ''}
       </div>
       <nav class="nav" aria-label="Navigation und Steuerung">
         ${navItem({ label: 'Bibliothek', icon: ICON.lib, href: '/bibliothek', fill: true })}
@@ -463,7 +473,7 @@
           ${flies}
           <span class="level">${st.level > prevLevel ? `Whatti · <span class="new">&nbsp;Stufe ${st.level} ↑</span>` : `Whatti · Stufe ${st.level}`}</span>
         </div>
-        <button type="button" class="btn btn-soft" data-action="more-done" style="min-height:48px;font-size:15px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7h3l11 10h3M3.5 17h3l3.5-3.2M14 10.2L17.5 7h3M18.5 4.8L20.5 7l-2 2.2M18.5 14.8l2 2.2-2 2.2" stroke="#0b6b5c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Bus noch nicht da? Noch ein Bit</button><p class="swipe-hint" aria-hidden="true">${SWIPE_ARROW_L}oder nach links wischen</p>
+        <button type="button" class="btn btn-soft" data-action="more-done" style="min-height:48px;font-size:15px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7h3l11 10h3M3.5 17h3l3.5-3.2M14 10.2L17.5 7h3M18.5 4.8L20.5 7l-2 2.2M18.5 14.8l2 2.2-2 2.2" stroke="#0b6b5c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Bus noch nicht da? Noch ein Bit</button>
         <section class="usage" aria-label="Deine Nutzung">
           <div class="usage-top"><div style="display:flex;flex-direction:column;gap:2px"><span class="overline">Heute gut genutzt</span><span style="display:flex;align-items:baseline;gap:6px"><span class="big-num">${st.todayMin}</span><b>Min</b></span><span class="note">statt gescrollt</span></div><div class="bars" role="img" aria-label="Minuten pro Tag diese Woche">${bars}</div></div>
           <div class="stats"><div><b>${st.weekMin} Min</b><span>diese Woche</span></div><div><b>${fmtTotal(st.totalMin)}</b><span>insgesamt</span></div><div><b>${st.bitsLearned}</b><span>Bits gelernt</span></div></div>
@@ -680,20 +690,17 @@
       case 'more-done': moreAfterDone('button'); break;
       case 'quiz': {
         markBitDone(R.bits[R.idx]);
-        R.quiz = { bits: R.bits.slice(), idx: 0, chosen: null, score: 0 };
+        R.quiz = { bits: R.bits.slice(), idx: 0, chosen: null, score: 0, answers: [] };
         Player.stop(); track('quiz_start', { questions: R.bits.length }); go('/quiz'); break;
       }
       case 'answer': {
-        const q = R.quiz; const i = Number(el.dataset.i); q.chosen = i;
+        const q = R.quiz; const i = Number(el.dataset.i); if (q.chosen !== null) break;
+        q.chosen = i; q.answers[q.idx] = i;
         if (i === bitById[q.bits[q.idx]].quiz.correct) q.score += 1;
         render(); break;
       }
-      case 'quiz-next': R.quiz.idx += 1; R.quiz.chosen = null; render(); break;
-      case 'quiz-finish': {
-        const q = R.quiz; const answeredAll = q.idx === q.bits.length - 1 && q.chosen !== null;
-        track(answeredAll ? 'quiz_done' : 'quiz_skip', { correct: q.score, total: q.bits.length, answered: q.idx + (q.chosen !== null ? 1 : 0) });
-        finishSession(); go('/done'); break;
-      }
+      case 'quiz-next': quizNext(); break;
+      case 'quiz-finish': quizFinish(); break;
       case 'diary-where': R.diaryWhere = el.dataset.v; diaryMaybe(); break;
       case 'diary-instead': R.diaryInstead = el.dataset.v; diaryMaybe(); break;
       case 'share-quiz': shareCard(R && R.quiz ? R.quiz.bits[R.quiz.idx] : null); break;
@@ -741,6 +748,26 @@
     go('/session');
     setTimeout(() => enterCard('next'), 0);
   }
+  // ---------------------------------------------------------------- Quiz vor/zurück (Button oder Wischen)
+  function quizAnsweredCount(q) { return q.bits.filter((_, i) => q.answers[i] !== undefined).length; }
+  function quizFinish() {
+    const q = R.quiz; const answered = quizAnsweredCount(q);
+    track(answered === q.bits.length ? 'quiz_done' : 'quiz_skip', { correct: q.score, total: q.bits.length, answered: answered });
+    finishSession(); go('/done');
+  }
+  function quizNext() {
+    const q = R && R.quiz; if (!q || q.chosen === null) return;
+    if (q.idx >= q.bits.length - 1) { quizFinish(); return; }
+    q.idx += 1; q.chosen = q.answers[q.idx] !== undefined ? q.answers[q.idx] : null;
+    render(); enterCard('next');
+  }
+  // Zurück zur vorherigen Frage: Die bleibt beantwortet und zeigt die eigene Antwort.
+  function quizBack(via) {
+    const q = R && R.quiz; if (!q || q.idx === 0) return;
+    q.idx -= 1; q.chosen = q.answers[q.idx] !== undefined ? q.answers[q.idx] : null;
+    track('quiz_back', { idx: q.idx, via: via });
+    render(); enterCard('back');
+  }
   // Neue Karte rückt aus dem Stapel nach vorn; beim Zurück kommt die alte Karte von links zurück.
   function enterCard(dir) {
     const el = document.querySelector('[data-swipe-card]');
@@ -761,34 +788,36 @@
   }
 
   // Wischen wie bei Tinder: Die Karte folgt dem Finger und kippt leicht.
-  // Nach links = neues Bit (Session und Geschafft), nach rechts = vorheriges Bit (nur Session).
+  // Nur bei den Bits (Session) und im Quiz, nicht auf dem Geschafft-Bildschirm.
+  // Session: links = neues Bit, rechts = vorheriges Bit.
+  // Quiz: links = nächste Frage (erst nach dem Antworten), rechts = vorherige Frage.
   // Auf dem Handy über Touch-Ereignisse: Die laufen bis zum Loslassen weiter, auch wenn der Browser
   // zwischendurch scrollt. Pointer-Ereignisse brechen auf dem Handy dann ab (pointercancel).
   // Mit der Maus (Desktop) weiter über Pointer-Ereignisse.
   const SWIPE_AT = 90; // px bis zum Auslösen
   let swipe = null;
   const swipeRoute = () => (location.hash.replace(/^#\//, '').split('/')[0]) || 'start';
-  const swipeCanBack = (route) => route === 'session' && !!R && R.idx > 0;
+  const swipeCanBack = (route) => !!R && (route === 'quiz' ? !!R.quiz && R.quiz.idx > 0 : R.idx > 0);
+  const swipeCanNext = (route) => !!R && (route === 'quiz' ? !!R.quiz && R.quiz.chosen !== null : true);
   function swipeStart(x, y, target, touch) {
     swipe = null;
     const route = swipeRoute();
-    if (!['session', 'done'].includes(route)) return;
+    if (!['session', 'quiz'].includes(route)) return;
     if (target.closest(touch ? 'input, textarea, .scrub' : 'button, a, input, textarea, .scrub')) return;
     const area = target.closest('.scroll');
     if (!area) return;
-    const el = route === 'session' ? area.querySelector('[data-swipe-card]') : area;
+    const el = area.querySelector('[data-swipe-card]');
     if (!el) return;
     swipe = { x: x, y: y, t: Date.now(), route: route, el: el, touch: touch, dir: null };
   }
   function swipePaint(s, dx) {
     let d = dx;
-    if (d > 0 && !swipeCanBack(s.route)) d = Math.min(d * 0.25, 40); // nichts zum Zurück: nur leicht nachgeben
-    const rot = s.route === 'session' ? d * 0.06 : 0;
-    s.el.style.transform = 'translateX(' + d + 'px) rotate(' + rot + 'deg)';
-    if (s.route === 'session') {
-      s.el.style.setProperty('--next', Math.min(Math.max(-d / SWIPE_AT, 0), 1).toFixed(2));
-      s.el.style.setProperty('--back', swipeCanBack(s.route) ? Math.min(Math.max(d / SWIPE_AT, 0), 1).toFixed(2) : 0);
-    }
+    // Geht in die Richtung nichts: Karte gibt nur leicht nach.
+    if (d > 0 && !swipeCanBack(s.route)) d = Math.min(d * 0.25, 40);
+    if (d < 0 && !swipeCanNext(s.route)) d = Math.max(d * 0.25, -40);
+    s.el.style.transform = 'translateX(' + d + 'px) rotate(' + d * 0.06 + 'deg)';
+    s.el.style.setProperty('--next', swipeCanNext(s.route) ? Math.min(Math.max(-d / SWIPE_AT, 0), 1).toFixed(2) : 0);
+    s.el.style.setProperty('--back', swipeCanBack(s.route) ? Math.min(Math.max(d / SWIPE_AT, 0), 1).toFixed(2) : 0);
   }
   function swipeSettle(el) {
     el.classList.remove('dragging');
@@ -823,19 +852,19 @@
     const dx = x - s.x, dy = y - s.y, dt = Date.now() - s.t;
     if (Math.abs(dy) > Math.abs(dx)) { swipeSettle(s.el); return; }
     const flick = Math.abs(dx) > 40 && dt < 260;
-    const goNext = dx < 0 && (dx <= -SWIPE_AT || flick);
+    const goNext = dx < 0 && swipeCanNext(s.route) && (dx <= -SWIPE_AT || flick);
     const goBack = dx > 0 && swipeCanBack(s.route) && (dx >= SWIPE_AT || flick);
     if (!goNext && !goBack) { swipeSettle(s.el); return; }
     if (!S.swipeKnown) { S.swipeKnown = true; persist(); }
     const w = Math.max(window.innerWidth, 360) * 1.3;
     s.el.classList.remove('dragging');
     s.el.style.transition = 'transform .2s ease-in, opacity .2s ease-in';
-    s.el.style.transform = 'translateX(' + (goNext ? -w : w) + 'px) rotate(' + (s.route === 'session' ? (goNext ? -16 : 16) : 0) + 'deg)';
+    s.el.style.transform = 'translateX(' + (goNext ? -w : w) + 'px) rotate(' + (goNext ? -16 : 16) + 'deg)';
     s.el.style.opacity = '0';
     setTimeout(() => {
-      if (goBack) backBit('swipe');
-      else if (s.route === 'session') moreBit('swipe');
-      else moreAfterDone('swipe');
+      if (s.route === 'quiz') { if (goBack) quizBack('swipe'); else quizNext(); }
+      else if (goBack) backBit('swipe');
+      else moreBit('swipe');
     }, 190);
   }
   $app.addEventListener('touchstart', (e) => {
