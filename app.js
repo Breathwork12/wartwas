@@ -399,7 +399,6 @@
       <div class="scroll" style="padding-top:8px;gap:12px">
         ${R.busEnd ? busHtml() : ''}
         ${card}
-        ${last ? `<button type="button" class="btn btn-soft" data-action="more" style="min-height:48px;font-size:15px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7h3l11 10h3M3.5 17h3l3.5-3.2M14 10.2L17.5 7h3M18.5 4.8L20.5 7l-2 2.2M18.5 14.8l2 2.2-2 2.2" stroke="#0b6b5c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Noch ein Bit</button>` : ''}
       </div>
       ${listen ? `<div class="player-dock">${playerHtml}</div>` : ''}
       <nav class="nav" aria-label="Navigation und Steuerung">
@@ -684,7 +683,6 @@
       case 'toggle-mode': if (R.mode === 'hoeren') Player.stop(); R.mode = R.mode === 'hoeren' ? 'lesen' : 'hoeren'; track('mode_switch', { to: R.mode, via: 'nav' }); render(); break;
       case 'next': markBitDone(R.bits[R.idx]); R.idx += 1; Player.load(bitById[R.bits[R.idx]]); render(); enterCard('next'); break;
       case 'finish': finishSession(); go('/done'); break;
-      case 'more': moreBit('button'); break;
       case 'more-done': moreAfterDone('button'); break;
       case 'quiz': {
         markBitDone(R.bits[R.idx]);
