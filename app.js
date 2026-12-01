@@ -461,7 +461,6 @@
     const bars = st.week.map((d) => `<div class="bar-col${d.today ? ' today' : ''}"><div class="track"><div class="fill" style="height:${Math.max(3, Math.round(d.min / maxMin * 44))}px;background:${d.today ? 'var(--green)' : (d.min ? '#b9d8c4' : '#e3e9e6')}"></div></div><span>${d.label}</span></div>`).join('');
     const sessionMin = Math.max(1, Math.round(S.sessions[S.sessions.length - 1].seconds / 60));
     const flies = learnedThis.map((_, i) => `<div class="bitfly" style="animation-delay:${0.3 + i * 0.35}s"></div>`).join('') + (learnedThis.length < 3 ? '<div class="bitfly" style="animation-delay:1.2s"></div>' : '');
-    const diary = R.diaryDone ? '<div class="diary"><span class="note">Danke! Deine Antwort hilft uns.</span></div>' : `<div class="diary"><span style="font-weight:600">Kurze Frage, freiwillig</span><span class="note">Wo bist du gerade?</span><div class="row">${['Haltestelle', 'In Bus oder Bahn', 'Woanders'].map((x) => `<button type="button" class="pill${R.diaryWhere === x ? ' on' : ''}" data-action="diary-where" data-v="${x}">${x}</button>`).join('')}</div><span class="note">Was hättest du sonst gemacht?</span><div class="row">${['Social Media', 'Nichts', 'Etwas anderes'].map((x) => `<button type="button" class="pill${R.diaryInstead === x ? ' on' : ''}" data-action="diary-instead" data-v="${x}">${x}</button>`).join('')}</div></div>`;
     return `<div class="screen">
       <div class="header"><a class="icon-btn" href="#/" aria-label="Schließen">${ICON.close}</a><span class="chip" style="background:var(--petrol-soft);color:var(--petrol)">Geschafft</span><span class="counter" title="${st.streak} Tage in Folge" aria-label="${st.streak} Tage in Folge" style="display:flex;align-items:center;gap:4px;color:#d9741c"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 14.5c-3 0-5-2-5-4.6C3 7 5.6 5.6 6 2.5c2 1.2 3 3 2.8 4.8.8-.4 1.4-1.2 1.6-2 1.3 1.2 2.6 2.8 2.6 4.6 0 2.6-2 4.6-5 4.6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>${st.streak}</span></div>
       <div class="scroll" style="padding-top:8px;gap:12px">
@@ -478,7 +477,6 @@
           <div class="usage-top"><div style="display:flex;flex-direction:column;gap:2px"><span class="overline">Heute gut genutzt</span><span style="display:flex;align-items:baseline;gap:6px"><span class="big-num">${st.todayMin}</span><b>Min</b></span><span class="note">statt gescrollt</span></div><div class="bars" role="img" aria-label="Minuten pro Tag diese Woche">${bars}</div></div>
           <div class="stats"><div><b>${st.weekMin} Min</b><span>diese Woche</span></div><div><b>${fmtTotal(st.totalMin)}</b><span>insgesamt</span></div><div><b>${st.bitsLearned}</b><span>Bits gelernt</span></div></div>
         </section>
-        ${diary}
         <section class="learned-grid" aria-label="Das hast du heute gelernt"><div class="lg-head"><b>Das hast du heute gelernt</b><span>${learnedThis.length} ${learnedThis.length === 1 ? 'Bit' : 'Bits'}</span></div><div class="lg-tiles">${learnedThis.map((b) => { const tt = topicOfBit(b); return `<div class="lg-tile"><span class="lg-ic" style="background:${tt.bg};color:${tt.color}">${topicIcon(tt, 22)}</span><b>${esc(b.q)}</b><span>${esc(b.kern)}</span></div>`; }).join('')}</div></section>
       </div>
       <nav class="nav" aria-label="Navigation">
@@ -701,8 +699,6 @@
       }
       case 'quiz-next': quizNext(); break;
       case 'quiz-finish': quizFinish(); break;
-      case 'diary-where': R.diaryWhere = el.dataset.v; diaryMaybe(); break;
-      case 'diary-instead': R.diaryInstead = el.dataset.v; diaryMaybe(); break;
       case 'share-quiz': shareCard(R && R.quiz ? R.quiz.bits[R.quiz.idx] : null); break;
       case 'share-bit': shareCard(R ? R.bits[R.idx] : null); break;
       case 'share-done': shareCard(R && R.doneBits.length ? R.doneBits[0] : null); break;
@@ -878,11 +874,6 @@
   $app.addEventListener('pointermove', (e) => { if (swipe && !swipe.touch) swipeMove(e.clientX, e.clientY); });
   $app.addEventListener('pointerup', (e) => { if (swipe && !swipe.touch) swipeEnd(e.clientX, e.clientY); });
   $app.addEventListener('pointercancel', () => { if (swipe && !swipe.touch) swipeReset(); });
-
-  function diaryMaybe() {
-    if (R.diaryWhere && R.diaryInstead) { track('diary', { where: R.diaryWhere, instead: R.diaryInstead }); R.diaryDone = true; S.diary += 1; persist(); }
-    render();
-  }
 
   async function shareCard(bitId) {
     if (!bitId) return;

@@ -217,9 +217,6 @@ p { margin: 0; }
 .stats > div + div { border-left: 1px solid var(--soft); padding-left: 12px; }
 .stats b { font-family: 'JetBrains Mono', monospace; font-size: 17px; }
 .stats span { font-size: 12px; color: var(--muted); }
-.diary { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1px dashed #c9d3cf; }
-.diary .row { display: flex; flex-wrap: wrap; gap: 8px; }
-.diary .pill { min-height: 40px; font-size: 14px; }
 section.learned-grid { display: flex; flex-direction: column; gap: 10px; }
 .lg-head { display: flex; justify-content: space-between; align-items: baseline; }
 .lg-head span { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; color: var(--muted); }
