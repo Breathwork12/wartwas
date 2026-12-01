@@ -2,7 +2,7 @@
 // Nur diese Datei muss vor dem Teststart angepasst werden.
 window.WW_CONFIG = {
   // Version erscheint in jedem Messpunkt. Bei jeder Änderung an Inhalten oder App erhöhen.
-  appVersion: 'mvp-0.1.8',
+  appVersion: 'mvp-0.1.10',
 
   // Adresse, an die Messpunkte als JSON geschickt werden (POST).
   // Leer lassen: Messpunkte werden nur lokal gespeichert und lassen sich unter #/debug exportieren.

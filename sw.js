@@ -1,6 +1,6 @@
 // Offline-Speicher für die Wartwas Test-App.
 // Bei jeder Änderung an Dateien CACHE hochzählen, sonst sehen Tester die alte Version.
-const CACHE = 'wartwas-mvp-0.1.8';
+const CACHE = 'wartwas-mvp-0.1.10';
 const FILES = [
   './', './index.html', './styles.css', './app.js', './config.js',
   './content/natur.js', './content/geschichte.js', './content/weltall.js',

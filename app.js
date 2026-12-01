@@ -207,7 +207,7 @@
       if (fill) fill.style.width = (this.progress() * 100).toFixed(1) + '%';
       const btn = document.querySelector('[data-play]');
       if (btn) {
-        btn.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="${this.playing ? ICON.pause : ICON.play}" fill="currentColor"/></svg>`;
+        btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="${this.playing ? ICON.pause : ICON.play}" fill="currentColor"/></svg>`;
         btn.setAttribute('aria-label', this.playing ? 'Pause' : 'Abspielen');
       }
       const sp = document.querySelector('[data-speed]');
@@ -362,6 +362,10 @@
   };
 
   // ----- Session
+  const SWIPE_ARROW_L = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const SWIPE_ARROW_R = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const SWIPE_HAND = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 11V10a2 2 0 0 0-4 0M14 10V9a2 2 0 0 0-4 0v1M10 9.5V4a2 2 0 0 0-4 0v10M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let peekBit = null;
   screens.session = function () {
     if (!R || R.finished) return redirect('/');
     const bit = bitById[R.bits[R.idx]];
@@ -371,18 +375,26 @@
     const saved = !!S.saved[bit.id];
     const listen = R.mode === 'hoeren';
     const body = listen
-      ? `<div class="card bit-card"><div class="illu" style="background:${t.bg};color:${t.color}">${topicIcon(t, 72, 1.3).replace('<svg ', '<svg class="big" ')}</div><p class="kern" style="padding:0 6px">${esc(bit.kern)}</p></div>`
+      ? `<div class="illu" style="background:${t.bg};color:${t.color}">${topicIcon(t, 72, 1.3).replace('<svg ', '<svg class="big" ')}</div><p class="kern bit-kern">${esc(bit.kern)}</p>`
       : `<div class="readtext"><p class="hl">${esc(bit.kern)}</p>${bit.text.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`;
-    const playerHtml = `<div class="player"><div class="scrub" aria-hidden="true"><div data-scrub style="width:0%"></div></div><div class="times"><span data-pos></span><span data-voice></span></div>
-         <div class="controls"><div class="c-left"><button type="button" class="ctrl speed" data-action="rate" data-speed>1×</button></div><div class="c-mid"><button type="button" class="ctrl" data-action="back" data-back aria-label="Zurück"><svg width="28" height="28" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M7.5 9.5A10 10 0 1 1 5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7.8 4.5v5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="play" data-action="play" data-play aria-label="Abspielen"></button><button type="button" class="ctrl" data-action="fwd" data-fwd aria-label="Vor"><svg width="28" height="28" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M22.5 9.5A10 10 0 1 0 25 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M22.2 4.5v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div aria-hidden="true"></div></div></div>`;
+    const canBack = R.idx > 0;
+    const card = `<div class="swipe-stack"><article class="swipe-card" data-swipe-card>
+          <span class="stamp stamp-next" aria-hidden="true">Neues Bit</span><span class="stamp stamp-back" aria-hidden="true">Zurück</span>
+          <div class="sc-head"><span class="overline">${esc(s.title)} · Teil ${bit.part}${R.bits.length > 1 ? ` · Bit ${R.idx + 1}` : ''}</span><h1 class="h1">${esc(bit.q)}</h1></div>
+          ${body}
+        </article></div>
+        <div class="swipe-guide${S.swipeKnown ? '' : ' learn'}" aria-hidden="true"><span class="sg">${SWIPE_ARROW_L}Neues Bit</span><span class="sg-hand">${SWIPE_HAND}</span><span class="sg${canBack ? '' : ' off'}">Zurück${SWIPE_ARROW_R}</span></div>`;
+    // Kompakter Player in einer Zeile, damit der Inhalt auf dem Handy genug Platz hat.
+    const playerHtml = `<div class="player"><button type="button" class="play" data-action="play" data-play aria-label="Abspielen"></button>
+         <div class="p-track"><div class="scrub" aria-hidden="true"><div data-scrub style="width:0%"></div></div><div class="times"><span data-pos></span><span data-voice></span></div></div>
+         <button type="button" class="ctrl" data-action="back" data-back aria-label="Zurück"><svg width="24" height="24" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M7.5 9.5A10 10 0 1 1 5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7.8 4.5v5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="ctrl" data-action="fwd" data-fwd aria-label="Vor"><svg width="24" height="24" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M22.5 9.5A10 10 0 1 0 25 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M22.2 4.5v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="ctrl speed" data-action="rate" data-speed>1×</button></div>`;
     const center = last ? navCenter({ label: 'Fertig', icon: ICON.tick, action: 'finish', aria: 'Fertig, Session abschließen' }) : navCenter({ label: 'Weiter', icon: ICON.arrow, action: 'next', aria: 'Weiter zum nächsten Bit' });
     return `<div class="screen">
       <div class="header"><a class="icon-btn" href="#/" data-action="abort" aria-label="Session schließen">${ICON.close}</a><span class="chip" style="background:${t.bg};color:${t.color}">${topicIcon(t, 18, 1.8)}${esc(t.label)}</span><button type="button" class="icon-btn heart${saved ? ' on' : ''}" data-action="save" aria-pressed="${saved}" aria-label="${saved ? 'Aus Bibliothek entfernen' : 'In Bibliothek speichern'}">${ICON.heart(saved)}</button></div>
       <div class="scroll" style="padding-top:8px;gap:12px">
         ${R.busEnd ? busHtml() : ''}
-        <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px"><span class="overline">${esc(s.title)} · Teil ${bit.part}${R.bits.length > 1 ? ` · Bit ${R.idx + 1}` : ''}</span><h1 class="h1">${esc(bit.q)}</h1></div>
-        ${body}
-        ${last ? `<button type="button" class="btn btn-soft" data-action="more" style="min-height:48px;font-size:15px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7h3l11 10h3M3.5 17h3l3.5-3.2M14 10.2L17.5 7h3M18.5 4.8L20.5 7l-2 2.2M18.5 14.8l2 2.2-2 2.2" stroke="#0b6b5c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Noch ein Bit</button><p class="swipe-hint" aria-hidden="true">oder nach links wischen ←</p>` : ''}
+        ${card}
+        ${last ? `<button type="button" class="btn btn-soft" data-action="more" style="min-height:48px;font-size:15px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7h3l11 10h3M3.5 17h3l3.5-3.2M14 10.2L17.5 7h3M18.5 4.8L20.5 7l-2 2.2M18.5 14.8l2 2.2-2 2.2" stroke="#0b6b5c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Noch ein Bit</button>` : ''}
       </div>
       ${listen ? `<div class="player-dock">${playerHtml}</div>` : ''}
       <nav class="nav" aria-label="Navigation und Steuerung">
@@ -451,7 +463,7 @@
           ${flies}
           <span class="level">${st.level > prevLevel ? `Whatti · <span class="new">&nbsp;Stufe ${st.level} ↑</span>` : `Whatti · Stufe ${st.level}`}</span>
         </div>
-        <button type="button" class="btn btn-soft" data-action="more-done" style="min-height:48px;font-size:15px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7h3l11 10h3M3.5 17h3l3.5-3.2M14 10.2L17.5 7h3M18.5 4.8L20.5 7l-2 2.2M18.5 14.8l2 2.2-2 2.2" stroke="#0b6b5c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Bus noch nicht da? Noch ein Bit</button><p class="swipe-hint" aria-hidden="true">oder nach links wischen ←</p>
+        <button type="button" class="btn btn-soft" data-action="more-done" style="min-height:48px;font-size:15px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7h3l11 10h3M3.5 17h3l3.5-3.2M14 10.2L17.5 7h3M18.5 4.8L20.5 7l-2 2.2M18.5 14.8l2 2.2-2 2.2" stroke="#0b6b5c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Bus noch nicht da? Noch ein Bit</button><p class="swipe-hint" aria-hidden="true">${SWIPE_ARROW_L}oder nach links wischen</p>
         <section class="usage" aria-label="Deine Nutzung">
           <div class="usage-top"><div style="display:flex;flex-direction:column;gap:2px"><span class="overline">Heute gut genutzt</span><span style="display:flex;align-items:baseline;gap:6px"><span class="big-num">${st.todayMin}</span><b>Min</b></span><span class="note">statt gescrollt</span></div><div class="bars" role="img" aria-label="Minuten pro Tag diese Woche">${bars}</div></div>
           <div class="stats"><div><b>${st.weekMin} Min</b><span>diese Woche</span></div><div><b>${fmtTotal(st.totalMin)}</b><span>insgesamt</span></div><div><b>${st.bitsLearned}</b><span>Bits gelernt</span></div></div>
@@ -597,7 +609,7 @@
     $app.innerHTML = fn(parts[1]);
     lastRoute = name;
     window.scrollTo(0, 0);
-    if (name === 'session') { Player.update(); tickBus(); }
+    if (name === 'session') { Player.update(); tickBus(); peekHint(); }
     if (name === 'quiz') tickBus();
     const h = $app.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); }
   }
@@ -662,7 +674,7 @@
       case 'rate': Player.cycleRate(); break;
       case 'to-read': Player.stop(); R.mode = 'lesen'; track('mode_switch', { to: 'lesen', via: 'player' }); render(); break;
       case 'toggle-mode': if (R.mode === 'hoeren') Player.stop(); R.mode = R.mode === 'hoeren' ? 'lesen' : 'hoeren'; track('mode_switch', { to: R.mode, via: 'nav' }); render(); break;
-      case 'next': markBitDone(R.bits[R.idx]); R.idx += 1; Player.load(bitById[R.bits[R.idx]]); render(); break;
+      case 'next': markBitDone(R.bits[R.idx]); R.idx += 1; Player.load(bitById[R.bits[R.idx]]); render(); enterCard('next'); break;
       case 'finish': finishSession(); go('/done'); break;
       case 'more': moreBit('button'); break;
       case 'more-done': moreAfterDone('button'); break;
@@ -701,14 +713,23 @@
   // ---------------------------------------------------------------- Noch ein Bit (Button oder Wischen)
   function moreBit(via) {
     if (!R || R.finished) return;
-    if (R.idx < R.bits.length - 1) { markBitDone(R.bits[R.idx]); R.idx += 1; Player.load(bitById[R.bits[R.idx]]); render(); return; }
+    if (R.idx < R.bits.length - 1) { markBitDone(R.bits[R.idx]); R.idx += 1; Player.load(bitById[R.bits[R.idx]]); render(); enterCard('next'); return; }
     markBitDone(R.bits[R.idx]);
     const nextId = nextBitFor(R.bits);
     R.bits.push(nextId); R.idx += 1;
     track('bit_more', { bits: R.bits.length, bit: nextId, via: via });
     Player.load(bitById[nextId]);
     render();
-    slideIn();
+    enterCard('next');
+  }
+  // Zurück zum vorherigen Bit dieser Session (Wischen nach rechts).
+  function backBit(via) {
+    if (!R || R.finished || R.idx === 0) return;
+    R.idx -= 1;
+    track('bit_back', { idx: R.idx, bits: R.bits.length, via: via });
+    Player.load(bitById[R.bits[R.idx]]);
+    render();
+    enterCard('back');
   }
   function moreAfterDone(via) {
     const busEnd = R && R.busEnd && R.busEnd > Date.now() ? R.busEnd : null;
@@ -718,47 +739,104 @@
     if (R) R.busEnd = busEnd;
     track('bit_more', { bits: 1, bit: R.bits[0], via: via, from: 'done' });
     go('/session');
-    setTimeout(slideIn, 0);
+    setTimeout(() => enterCard('next'), 0);
   }
-  function slideIn() {
-    const el = document.querySelector('.scroll');
+  // Neue Karte rückt aus dem Stapel nach vorn; beim Zurück kommt die alte Karte von links zurück.
+  function enterCard(dir) {
+    const el = document.querySelector('[data-swipe-card]');
     if (!el) return;
-    el.classList.remove('swipe-in'); void el.offsetWidth; el.classList.add('swipe-in');
+    el.classList.remove('enter-next', 'enter-back'); void el.offsetWidth; el.classList.add(dir === 'back' ? 'enter-back' : 'enter-next');
+  }
+  // Solange jemand noch nie gewischt hat, wackelt die Karte einmal pro Bit kurz nach links.
+  function peekHint() {
+    if (S.swipeKnown || !R) return;
+    const id = R.bits[R.idx];
+    if (peekBit === id) return;
+    peekBit = id;
+    setTimeout(() => {
+      const el = document.querySelector('[data-swipe-card]');
+      if (!el || swipe || S.swipeKnown || !R || R.bits[R.idx] !== id) return;
+      el.classList.remove('peek'); void el.offsetWidth; el.classList.add('peek');
+    }, 1300);
   }
 
-  // Wischen nach links = noch ein Bit (Session und Geschafft).
+  // Wischen wie bei Tinder: Die Karte folgt dem Finger und kippt leicht.
+  // Nach links = neues Bit (Session und Geschafft), nach rechts = vorheriges Bit (nur Session).
   // Auf dem Handy über Touch-Ereignisse: Die laufen bis zum Loslassen weiter, auch wenn der Browser
   // zwischendurch scrollt. Pointer-Ereignisse brechen auf dem Handy dann ab (pointercancel).
   // Mit der Maus (Desktop) weiter über Pointer-Ereignisse.
+  const SWIPE_AT = 90; // px bis zum Auslösen
   let swipe = null;
   const swipeRoute = () => (location.hash.replace(/^#\//, '').split('/')[0]) || 'start';
+  const swipeCanBack = (route) => route === 'session' && !!R && R.idx > 0;
   function swipeStart(x, y, target, touch) {
     swipe = null;
-    if (!['session', 'done'].includes(swipeRoute())) return;
+    const route = swipeRoute();
+    if (!['session', 'done'].includes(route)) return;
     if (target.closest(touch ? 'input, textarea, .scrub' : 'button, a, input, textarea, .scrub')) return;
     const area = target.closest('.scroll');
     if (!area) return;
-    swipe = { x: x, y: y, t: Date.now(), route: swipeRoute(), area: area, touch: touch };
-    area.style.transition = 'none';
+    const el = route === 'session' ? area.querySelector('[data-swipe-card]') : area;
+    if (!el) return;
+    swipe = { x: x, y: y, t: Date.now(), route: route, el: el, touch: touch, dir: null };
+  }
+  function swipePaint(s, dx) {
+    let d = dx;
+    if (d > 0 && !swipeCanBack(s.route)) d = Math.min(d * 0.25, 40); // nichts zum Zurück: nur leicht nachgeben
+    const rot = s.route === 'session' ? d * 0.06 : 0;
+    s.el.style.transform = 'translateX(' + d + 'px) rotate(' + rot + 'deg)';
+    if (s.route === 'session') {
+      s.el.style.setProperty('--next', Math.min(Math.max(-d / SWIPE_AT, 0), 1).toFixed(2));
+      s.el.style.setProperty('--back', swipeCanBack(s.route) ? Math.min(Math.max(d / SWIPE_AT, 0), 1).toFixed(2) : 0);
+    }
+  }
+  function swipeSettle(el) {
+    el.classList.remove('dragging');
+    el.style.transition = 'transform .32s cubic-bezier(.2,1.3,.4,1)';
+    el.style.transform = '';
+    el.style.removeProperty('--next'); el.style.removeProperty('--back');
+    setTimeout(() => { el.style.transition = ''; }, 340);
   }
   function swipeReset() {
     if (!swipe) return;
-    swipe.area.style.transition = ''; swipe.area.style.transform = '';
-    swipe = null;
+    const s = swipe; swipe = null;
+    if (s.dir === 'h') swipeSettle(s.el);
   }
   function swipeMove(x, y) {
     if (!swipe) return;
     const dx = x - swipe.x, dy = y - swipe.y;
-    if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) { swipeReset(); return; } // senkrecht: normal scrollen
-    swipe.area.style.transform = dx < 0 ? 'translateX(' + Math.max(dx * 0.4, -60) + 'px)' : '';
+    if (!swipe.dir) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) >= Math.abs(dx)) { swipe = null; return; } // senkrecht: normal scrollen
+      swipe.dir = 'h';
+      swipe.el.classList.remove('peek', 'enter-next', 'enter-back');
+      swipe.el.classList.add('dragging');
+      swipe.el.style.transition = 'none';
+    }
+    if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx) * 1.2) { swipeReset(); return; } // doch eher gescrollt
+    swipePaint(swipe, dx);
   }
   function swipeEnd(x, y) {
     if (!swipe) return;
-    const dx = x - swipe.x, dy = y - swipe.y, dt = Date.now() - swipe.t, route = swipe.route;
-    swipeReset();
-    if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 1200) {
-      if (route === 'session') moreBit('swipe'); else moreAfterDone('swipe');
-    }
+    const s = swipe; swipe = null;
+    if (s.dir !== 'h') return;
+    const dx = x - s.x, dy = y - s.y, dt = Date.now() - s.t;
+    if (Math.abs(dy) > Math.abs(dx)) { swipeSettle(s.el); return; }
+    const flick = Math.abs(dx) > 40 && dt < 260;
+    const goNext = dx < 0 && (dx <= -SWIPE_AT || flick);
+    const goBack = dx > 0 && swipeCanBack(s.route) && (dx >= SWIPE_AT || flick);
+    if (!goNext && !goBack) { swipeSettle(s.el); return; }
+    if (!S.swipeKnown) { S.swipeKnown = true; persist(); }
+    const w = Math.max(window.innerWidth, 360) * 1.3;
+    s.el.classList.remove('dragging');
+    s.el.style.transition = 'transform .2s ease-in, opacity .2s ease-in';
+    s.el.style.transform = 'translateX(' + (goNext ? -w : w) + 'px) rotate(' + (s.route === 'session' ? (goNext ? -16 : 16) : 0) + 'deg)';
+    s.el.style.opacity = '0';
+    setTimeout(() => {
+      if (goBack) backBit('swipe');
+      else if (s.route === 'session') moreBit('swipe');
+      else moreAfterDone('swipe');
+    }, 190);
   }
   $app.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) { swipeReset(); return; }
